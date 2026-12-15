@@ -5,13 +5,14 @@ services:
       POSTGRES_DB: churn_db
       POSTGRES_USER: churn_user
       POSTGRES_PASSWORD: churn_pass
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:5433:5432"]   # yerel PostgreSQL ile çakışmasın
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U churn_user -d churn_db"]
+      # -h: ilk kurulumdaki geçici sunucu TCP dinlemez, asıl sunucu beklenir
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U churn_user -d churn_db"]
       interval: 3s
       timeout: 3s
-      retries: 20
+      retries: 40
   app:
     build: .
     environment:
@@ -20,7 +21,7 @@ services:
       PGUSER: churn_user
       PGPASSWORD: churn_pass
       APP_HOST: 0.0.0.0
-    ports: ["127.0.0.1:5000:5000"]
+    ports: ["127.0.0.1:${PANEL_PORT:-5000}:5000"]
     volumes: ["models:/app/models"]
     depends_on:
       db: {condition: service_healthy}

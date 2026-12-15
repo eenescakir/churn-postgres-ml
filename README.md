@@ -12,6 +12,7 @@ docker compose up --build
 ```
 
 İlk açılışta veri aktarılır ve modeller eğitilir. Günlükte `Running on` satırını görünce <http://localhost:5000> adresini açın.
+5000 portu doluysa `.env` dosyasına `PANEL_PORT=5050` yazıp 5050 portunu kullanın. Docker'daki veritabanına bilgisayardan 5433 portuyla bağlanılır.
 Her şeyi sıfırlamak için: `docker compose down -v`
 
 ## Yerel kurulum
