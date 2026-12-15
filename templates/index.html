@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Churn Risk Paneli</title>
+<style>
+:root{--ink:#17242b;--mute:#5b6b73;--line:#d9e0e2;--bg:#f3f6f6;--teal:#0f6e6e;--hi:#b3372b;--mid:#a86a00;--lo:#2f7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Inter,system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:16px 28px;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}header span{color:#b9c8cc}
+main{max-width:1280px;margin:auto;padding:20px 28px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.kpi{grid-column:span 3}.kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mute)}
+.w7{grid-column:span 7}.w5{grid-column:span 5}.w8{grid-column:span 8}.w4{grid-column:span 4}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mute);text-align:left;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.n{text-align:right}.act{background:#e7f2f1;font-weight:600}
+.bar{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;margin:8px 0}.bar i{display:block;height:14px;border-radius:3px;background:var(--teal)}
+.yüksek{color:var(--hi)}.orta{color:var(--mid)}.düşük{color:var(--lo)}.lvl{font-weight:600}
+input,select,button{font:inherit;padding:7px 9px;border:1px solid #aebabd;border-radius:6px;background:#fff;color:inherit;width:100%}
+button{cursor:pointer}button.main{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+td button{padding:3px 9px;width:auto}:focus-visible{outline:3px solid #7bbdbb;outline-offset:1px}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}form label{font-size:13px;color:var(--mute)}form .full{grid-column:1/-1}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px}.checks label{color:var(--ink);display:flex;gap:6px;align-items:center}.checks input{width:auto}
+#result{min-height:74px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}#result b{font-size:24px}
+@media(max-width:900px){main{padding:14px}.kpi{grid-column:span 6}.w7,.w5,.w8,.w4{grid-column:1/-1}}
+</style></head><body>
+<header><h1>Müşteri kaybı risk paneli</h1><span id="active">Yükleniyor…</span></header>
+<main>
+<section class="kpi"><span>Skorlanan müşteri</span><b id="k1">–</b></section>
+<section class="kpi"><span>Yüksek riskli müşteri</span><b id="k2" class="yüksek">–</b></section>
+<section class="kpi"><span>Aktif model F1 (test)</span><b id="k3">–</b></section>
+<section class="kpi"><span>Riskteki aylık gelir</span><b id="k4">–</b></section>
+<section class="w7"><h2>Model karşılaştırması (model_runs tablosu)</h2><div class="scroll"><table><thead><tr><th>Model<th class="n">Accuracy<th class="n">Precision<th class="n">Recall<th class="n">F1<th class="n">ROC-AUC</tr></thead><tbody id="models"></tbody></table></div></section>
+<section class="w5"><h2>Risk dağılımı</h2><div id="risk"></div><h2 style="margin-top:16px">Sözleşmeye göre yüksek risk oranı</h2><div id="contracts"></div></section>
+<section class="w8"><h2>Müşteriler (predictions tablosu)</h2>
+<div class="filters"><input id="q" placeholder="Müşteri no ara" aria-label="Müşteri no ara"><select id="fr" aria-label="Risk düzeyi"><option value="">Tüm riskler<option>yüksek<option>orta<option>düşük</select><select id="fc" aria-label="Sözleşme"><option value="">Tüm sözleşmeler<option value="Month-to-month">Aylık<option value="One year">1 yıllık<option value="Two year">2 yıllık</select></div>
+<div class="scroll"><table><thead><tr><th>Müşteri<th>Sözleşme<th class="n">Ay<th class="n">Aylık ücret<th class="n">Olasılık<th>Risk<th>Kaynak<th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="w4"><h2>Yeni müşteri ekle ve skorla</h2><form id="f">
+<label>Sözleşme<select name="contract_type"><option value="Month-to-month">Aylık<option value="One year">1 yıllık<option value="Two year">2 yıllık</select></label>
+<label>İnternet<select name="internet_service"><option value="Fiber optic">Fiber<option>DSL<option value="No">Yok</select></label>
+<label>Süre (ay)<input name="tenure_months" type="number" min="0" max="600" value="2" required></label>
+<label>Aylık ücret<input name="monthly_charges" type="number" min="0" max="10000" step="0.05" value="85" required></label>
+<label class="full">Ödeme<select name="payment_method"><option value="Electronic check">Elektronik çek<option value="Mailed check">Posta çeki<option value="Bank transfer (automatic)">Otomatik havale<option value="Credit card (automatic)">Otomatik kredi kartı</select></label>
+<div class="full checks">{% for code, name in services %}<label><input type="checkbox" name="services" value="{{ code }}">{{ name }}</label>{% endfor %}<label><input type="checkbox" name="paperless_billing" checked>E-fatura</label></div>
+<button class="main full">Kaydet ve skorla</button></form><div id="result" role="status">Sonuç burada görünür ve veritabanına yazılır.</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),num=(x,d=0)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}),pct=x=>'%'+num(x*100,1);
+const CT={'Month-to-month':'Aylık','One year':'1 yıllık','Two year':'2 yıllık'};
+const bar=(l,w,v,c='')=>`<div class="bar"><span>${l}</span><i style="width:${Math.max(w*100,1)}%;${c&&`background:var(${c})`}"></i><span class="n">${v}</span></div>`;
+async function api(u,o){const r=await fetch(u,o),j=await r.json();if(!r.ok)throw Error(j.error||'İstek başarısız');return j}
+async function summary(){const s=await api('/api/summary'),a=s.models.find(m=>m.is_active);if(!a){$('active').textContent='Aktif model yok: önce eğitimi çalıştırın';return}
+const R=Object.fromEntries(s.risk.map(r=>[r.risk_level,r.n])),t=s.risk.reduce((x,r)=>x+r.n,0);
+$('active').textContent=`Aktif model: ${a.algorithm} (çalıştırma #${a.run_id})`;$('k1').textContent=num(t);$('k2').textContent=num(R['yüksek']||0);$('k3').textContent=num(a.f1,3);$('k4').textContent='$'+num(s.monthly_at_risk);
+$('models').innerHTML=s.models.map(m=>`<tr class="${m.is_active?'act':''}"><td>${m.algorithm}${m.is_active?' · aktif':''}</td>${['accuracy','precision','recall','f1','roc_auc'].map(k=>`<td class="n">${num(m[k],3)}</td>`).join('')}</tr>`).join('');
+$('risk').innerHTML=[['yüksek','--hi'],['orta','--mid'],['düşük','--lo']].map(([k,c])=>bar(k[0].toLocaleUpperCase('tr')+k.slice(1),(R[k]||0)/t,num(R[k]||0),c)).join('');
+$('contracts').innerHTML=s.contracts.map(c=>bar(CT[c.contract_type],c.high/c.n,pct(c.high/c.n))).join('')}
+async function rows(){const p=new URLSearchParams({q:$('q').value,risk:$('fr').value,contract:$('fc').value}),d=await api('/api/customers?'+p);
+$('rows').innerHTML=d.map(c=>`<tr><td>${c.customer_id}</td><td>${CT[c.contract_type]}</td><td class="n">${c.tenure_months}</td><td class="n">$${num(c.monthly_charges,2)}</td><td class="n">${pct(c.churn_probability)}</td><td class="lvl ${c.risk_level}">${c.risk_level}</td><td>${c.source}</td><td><button data-id="${c.customer_id}">Yeniden skorla</button></td></tr>`).join('')||'<tr><td colspan="8">Bu filtreye uyan müşteri yok.</td></tr>'}
+const show=r=>$('result').innerHTML=`<b class="${r.risk_level}">${pct(r.churn_probability)}</b> ayrılma olasılığı, <span class="lvl ${r.risk_level}">${r.risk_level} risk</span><br>${r.customer_id} kaydedildi. Karar eşiği ${pct(r.threshold)}.`;
+const fail=e=>$('result').textContent='Hata: '+e.message;
+$('f').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),b=Object.fromEntries(f);b.services=f.getAll('services');b.paperless_billing=f.has('paperless_billing');
+try{show(await api('/api/customers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}));await Promise.all([rows(),summary()])}catch(x){fail(x)}};
+$('rows').onclick=async e=>{const id=e.target.dataset.id;if(!id)return;try{show(await api(`/api/customers/${id}/score`,{method:'POST'}));await Promise.all([rows(),summary()])}catch(x){fail(x)}};
+$('q').oninput=$('fr').onchange=$('fc').onchange=()=>rows().catch(fail);summary().catch(fail);rows().catch(fail);
+</script></body></html>
